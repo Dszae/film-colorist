@@ -1,8 +1,10 @@
 # davinci-colorist
 
-A Claude skill that grades like a colorist. Give it a clip and it measures the frame, says what's wrong, and hands back a node-by-node grade for DaVinci Resolve, a matched shot, or a `.cube` LUT with a before/after preview.
+Give Claude a video. Get it back colour graded, shot by shot, with the sound intact. You don't need DaVinci Resolve or any other editor.
 
-![Three S-Log3 pictures through four of the ten looks](docs/looks.jpg)
+![Three shots from one video, ungraded on the left and graded on the right](docs/video.jpg)
+
+Claude finds every cut, fixes exposure and colour in each shot, matches shots that belong together, adds a look, checks its own work, and exports a finished `.mp4` or a ProRes `.mov`.
 
 ## Install
 
@@ -23,20 +25,24 @@ The scripts need Python 3, [FFmpeg](https://ffmpeg.org/download.html) on your PA
 pip install numpy pillow
 ```
 
-Without them you still get the grading advice, just no measuring or LUTs.
+Without them you get grading advice only, no finished video.
 
 ## Ask it things like
 
-- "This S-Log3 clip looks flat and green. Fix it. `interview.mov`"
-- "Match shot 12 to shot 10. Same room, different camera."
-- "Build me a node tree for a night exterior short film, free version of Resolve."
-- "Make a film print LUT for my V-Log footage and show me a preview."
-- "Why does my export look washed out in QuickTime?"
-- "Here's a still from a film I like. How do I get close to it?"
+- "Grade my short film. `final_cut.mp4`. Moody, cold, but keep the faces natural."
+- "This Sony S-Log3 video looks flat and green. Fix it and make it cinematic."
+- "Colour grade this wedding video, warm and soft."
+- "Shots 4 and 7 are the same room but look different. Match them."
+- "Make my iPhone travel video look like film."
+- "Give me a teal and orange LUT for V-Log."
+
+Then talk to it like a colorist: "warmer", "less contrast", "the third shot is too dark".
 
 ## What it does
 
-**Reads the frame.** Waveform, parade and vectorscope from your clip, plus how far the skin sits from the skin line.
+**Grades the whole video.** Cuts are detected and every shot gets its own correction under one shared look. Soft windows can lift a face or darken the edges, and denoise, halation and film grain finish it.
+
+**Measures first.** Waveform, parade and vectorscope from your footage, plus how far the skin sits from the skin line.
 
 ![Scopes for an underexposed S-Log3 frame](docs/scopes.jpg)
 
@@ -44,37 +50,44 @@ Without them you still get the grading advice, just no measuring or LUTs.
 
 ![Before and after matching and grading](docs/match.jpg)
 
-**Makes LUTs you can place properly.** Either DaVinci Wide Gamut in and out, for use inside a colour-managed tree, or camera log straight to Rec.709. There are ten looks to start from, and every value can be changed.
+**Has ten looks to start from**, and every value can be changed. Here are four of them.
 
-**Knows the craft.** Seven guides cover colour management, correction, light, nodes and tools, looks, matching and workflow, and delivery (SDR, web, HDR, DCP). Claude opens only the one it needs.
+![Three S-Log3 pictures through four looks](docs/looks.jpg)
 
-**Works in Resolve Studio.** It can read your node tree and put a LUT or CDL on an empty node. It always creates a new grade version first, so your old grade stays.
+**Makes LUTs** with a preview, for Premiere, Final Cut, CapCut, Resolve or a monitor.
+
+**Knows the craft.** Seven guides cover colour management, correction, light, looks, matching, nodes and tools, and delivery. Claude opens only the one it needs.
+
+**Helps in DaVinci Resolve too, if you use it.** Ask for a node tree, or let it place a LUT or CDL in Resolve Studio on a new grade version.
 
 ## Cameras
 
-Sony S-Log3 (S-Gamut3.Cine and S-Gamut3), ARRI LogC3 and LogC4, Panasonic V-Log, Canon Log 2 and 3, RED Log3G10, Blackmagic Film Gen 5, Apple Log, Nikon N-Log, Fujifilm F-Log2, DJI D-Log, DaVinci Intermediate, and Rec.709.
+Sony S-Log3 (S-Gamut3.Cine and S-Gamut3), ARRI LogC3 and LogC4, Panasonic V-Log, Canon Log 2 and 3, RED Log3G10, Blackmagic Film Gen 5, Apple Log, Nikon N-Log, Fujifilm F-Log2, DJI D-Log, DaVinci Intermediate, HLG phone HDR, and normal Rec.709 video. HLG is recognised by itself. For log, tell Claude which camera you used.
 
-The curves and gamuts were checked against the [colour-science](https://www.colour-science.org/) library.
+The camera log curves and gamuts were checked against the [colour-science](https://www.colour-science.org/) library.
 
 ## Use the scripts on their own
 
 ```
 cd skills/davinci-colorist/scripts
-python scopes.py clip.mov@12.5 --input slog3 --png scopes.png
-python match.py shot.mov@3 hero.mov@10 --input slog3 --out match.json
-python lut.py --look film-print --recipe match.json --input slog3 --out film.cube --preview shot.mov@3
+python render.py plan video.mp4 --look film-print --out grade.json
+python render.py sheet grade.json --out sheet.png
+python render.py export grade.json --out graded.mp4
 ```
 
-`python lut.py --list` shows every look, camera input and setting.
+`grade.json` holds one entry per shot, and you can edit it by hand. `python lut.py --list` shows every look, camera input and setting. `scopes.py`, `match.py` and `lut.py` also work alone.
 
 ## Limits
 
-- Resolve's API can't add nodes or move wheels, curves and windows. For those, Claude writes the steps and you build them.
-- The bridge to Resolve needs the Studio version. It has been tested against a stand-in for Resolve's API, not yet in a live session. Reports are welcome.
-- Previews use their own neutral conversion to Rec.709. Resolve's tone mapping is a little different, so set final contrast in Resolve.
-- The film looks are inspired by film. They aren't measured from real stocks.
+- Windows don't follow moving subjects. There's no tracking or automatic person mask.
+- One camera format per video. If an edit mixes log and normal clips, grade the clips separately.
+- A dissolve between shots changes grade halfway through it.
+- Clipped highlights and crushed shadows can't be brought back.
+- Output is SDR Rec.709. HLG video is converted, and PQ HDR isn't supported.
+- The film looks are inspired by film, not measured from real stocks.
 - DJI D-Log M isn't supported, because DJI hasn't published the curve.
-- It won't replace a calibrated monitor or your eye.
+- The optional Resolve bridge has only been tested against a stand-in, not a live session.
+- For cinema or broadcast, check the result on a calibrated screen.
 
 ## Contributing
 
@@ -86,4 +99,4 @@ python -m unittest discover tests
 
 ## Credits
 
-MIT licence. The pictures above are public-domain or CC0 test images from scikit-image (Chelsea the cat, a coffee cup, a SpaceX rocket), encoded to S-Log3 for the demo. DaVinci Resolve is a trademark of Blackmagic Design. This project isn't affiliated with Blackmagic Design or Anthropic.
+MIT licence. The pictures and demo video are made from public-domain or CC0 test images from scikit-image (Chelsea the cat, a coffee cup, a SpaceX rocket), encoded to S-Log3 for the demo. DaVinci Resolve is a trademark of Blackmagic Design. This project isn't affiliated with Blackmagic Design or Anthropic.

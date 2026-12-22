@@ -11,7 +11,7 @@ import numpy as np
 
 SCRIPTS = Path(__file__).parent.parent / "skills" / "davinci-colorist" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-import color, lut, match, resolve_apply, scopes  # noqa: E402
+import color, lut, match, render, resolve_apply, scopes  # noqa: E402
 
 GRAY = np.full((1, 3), 0.18)
 
@@ -28,7 +28,7 @@ class Color(unittest.TestCase):
     # Middle gray code values, checked against the colour-science library 0.4
     MIDDLE_GRAY = {"slog3": 0.4106, "slog3-sg3": 0.4106, "logc3": 0.3910, "logc4": 0.2784, "vlog": 0.4233,
                    "clog2": 0.3983, "clog3": 0.3434, "log3g10": 0.3333, "applelog": 0.4883, "nlog": 0.3637,
-                   "flog2": 0.3910, "dlog": 0.3988, "bmdfilm5": 0.3836, "di": 0.3360}
+                   "flog2": 0.3910, "dlog": 0.3988, "bmdfilm5": 0.3836, "hlg": 0.38, "di": 0.3360}
 
     def test_every_log_input_puts_gray_in_the_same_place(self):
         self.assertEqual(set(self.MIDDLE_GRAY) | {"rec709"}, set(color.INPUTS))
@@ -133,6 +133,68 @@ class Files(unittest.TestCase):
         self.assertIn("unknown recipe key", run("lut.py", "--set", "nope=1", "--out", "b.cube").stderr)
         self.assertEqual(run("match.py", "in.png", "in.png", "--input", "di").returncode, 0)
         self.assertEqual(run("scopes.py", "in.png", "--input", "di").returncode, 0)
+
+
+class Video(unittest.TestCase):
+    """Three shots with sound, planned, graded and exported."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.dir = Path(folder.name)
+        frames = []
+        for seed, count in ((1, 20), (2, 15), (3, 25)):
+            still = color.di_to_display(color.di_encode(picture(seed, 120, 200)))
+            frames += [np.roll(still, i, 1) for i in range(count)]
+        raw = (np.stack(frames) * 255).astype("u1").tobytes()
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "200x120", "-r", "25", "-i", "-",
+                        "-f", "lavfi", "-i", "sine=d=2.4", "-c:v", "libx264", "-qp", "4", "-vf", "scale=out_color_matrix=bt709",
+                        "-pix_fmt", "yuv444p", "-colorspace", "bt709", str(cls.dir / "in.mp4")], input=raw, check=True)
+        cls.plan = render.plan(cls.dir / "in.mp4", None, "film-print")
+
+    def grade(self, **changes):
+        g = json.loads(json.dumps({**self.plan, **changes}))
+        (self.dir / "g.json").write_text(json.dumps(g))
+        return render.load(self.dir / "g.json")
+
+    def test_finds_the_cuts_and_ignores_movement(self):
+        self.assertEqual([(s["start"], s["end"]) for s in self.plan["shots"]], [(0, 20), (20, 35), (35, 60)])
+
+    def test_export_keeps_length_and_sound_and_grades_each_shot(self):
+        g = self.grade()
+        g["shots"][1]["recipe"] = {"exposure": -1}
+        g["shots"][2]["windows"] = [{"box": [0.2, 0.2, 0.5, 0.5], "recipe": {"exposure": 1}}]
+        g = self.grade(shots=g["shots"])
+        out = self.dir / "out.mov"
+        render.export(g, out)
+        found = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-show_entries", "stream=codec_type,nb_read_frames",
+                                "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout.split()
+        self.assertIn("video,60", found)
+        self.assertTrue(any(f.startswith("audio") for f in found))
+        numbers = [0, 19, 20, 34, 35, 59]
+        before = render.frame_images(g["video"], numbers, scopes.probe(g["video"]), 960)
+        after = render.frame_images(str(out), numbers, scopes.probe(out), 960)
+        for n, x, y in zip(numbers, before, after):
+            shot = next(s for s in g["shots"] if s["start"] <= n < s["end"])
+            with self.subTest(frame=n):
+                self.assertLess(np.abs(render.grade_frame(x, g["input"], shot) - y).mean(), 0.015)
+
+    def test_finish_effects_and_sheet(self):
+        g = self.grade(finish={"denoise": 2, "halation": 0.4, "grain": 4})
+        render.export(g, self.dir / "fx.mp4")
+        self.assertEqual(scopes.load_frame(self.dir / "fx.mp4").shape, (120, 200, 3))
+        render.sheet(g, self.dir / "sheet.png")
+
+    def test_never_overwrites_the_original(self):
+        with self.assertRaises(SystemExit):
+            render.export(self.grade(), self.dir / "in.mp4")
+
+    def test_mistakes_in_the_grade_file_are_named(self):
+        for bad in ({"look": "nope"}, {"recipe": {"contrsat": 1}}, {"finish": {"sparkle": 1}},
+                    {"shots": [{"start": 5, "end": 60}]}, {"shots": [{"start": 0}]}):
+            with self.subTest(bad), self.assertRaises(SystemExit):
+                self.grade(**bad)
 
 
 class Resolve(unittest.TestCase):

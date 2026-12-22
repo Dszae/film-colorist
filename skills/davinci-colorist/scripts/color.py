@@ -92,6 +92,12 @@ def _dlog(x):
     return np.where(x <= 0.14, (x - 0.0929) / 6.025, (10 ** (3.89616 * x - 2.27752) - 0.0108) / 0.9892)
 
 
+def _hlg(x):
+    """Phone HDR. Scaled so BT.2408's grey (38% signal) and white (75%) land at 0.18 and about 1.0."""
+    scene = np.where(x <= 0.5, x * x / 3, (np.exp((x - 0.55991073) / 0.17883277) + 0.28466892) / 12)
+    return scene * 0.18 / (0.38**2 / 3)
+
+
 def _bmdfilm5(x):
     return np.where(x < 8.283605932402494 * 0.005 + 0.09246575342465753,
                     (x - 0.09246575342465753) / 8.283605932402494,
@@ -153,6 +159,7 @@ INPUTS = {
     "log3g10": ("rwg", _log3g10, "RED Log3G10 / REDWideGamutRGB"),
     "bmdfilm5": ("bmdwg", _bmdfilm5, "Blackmagic Film Gen 5 / Wide Gamut"),
     "applelog": ("rec2020", _applelog, "Apple Log / Rec.2020"),
+    "hlg": ("rec2020", _hlg, "HLG HDR / Rec.2020 (iPhone and other phone HDR video)"),
     "nlog": ("rec2020", _nlog, "Nikon N-Log / Rec.2020"),
     "flog2": ("rec2020", _arri_style(0.000889, 5.555556, 0.064829, 0.245281, 0.384316, 8.799461, 0.092864),
               "Fujifilm F-Log2 / F-Gamut"),

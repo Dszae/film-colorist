@@ -22,46 +22,57 @@ CB_CR = np.array([[-0.2126, -0.7152, 0.9278], [0.7874, -0.7152, -0.0722]]) / np.
 SKIN_LINE = 123.0  # degrees counter-clockwise from +Cb: the in-phase line on a vectorscope
 
 
-def load_frame(spec, width=960):
-    """Read one frame of a video or image as float RGB, 0-1, at 16 bits."""
+def probe(path):
+    """Stream facts, after checking that the tools and the file are there."""
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
             raise SystemExit(f"{tool} not found. Install FFmpeg and make sure it is on PATH.")
+    if not Path(path).is_file():
+        raise SystemExit(f"no such file: {path}")
+    run = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-of", "json", "-show_entries",
+                          "stream=color_space,color_transfer,codec_name,pix_fmt:format=duration", str(path)],
+                         capture_output=True, text=True)
+    info = json.loads(run.stdout or "{}")
+    if not info.get("streams"):
+        raise SystemExit(f"cannot read a picture from {path}\n{run.stderr.strip()}")
+    return {**info["streams"][0], "duration": float(info.get("format", {}).get("duration") or 0)}
+
+
+def to_rgb(info):
+    """Scale options for YUV to RGB. FFmpeg assumes Rec.601 for untagged video, which shifts HD hues."""
+    untagged = info.get("color_space", "unknown") == "unknown"
+    return ":in_color_matrix=bt709" if untagged and info["pix_fmt"].startswith("yuv") and info["codec_name"] != "mjpeg" else ""
+
+
+def detect_input(info):
+    """Only HDR is reliably tagged. Log video usually claims to be Rec.709, so a person or their eyes must say."""
+    if info.get("color_transfer") == "smpte2084":
+        raise SystemExit("This is PQ HDR video, which isn't supported. Export it as HLG, log or Rec.709 first.")
+    return "hlg" if info.get("color_transfer") == "arib-std-b67" else "rec709"
+
+
+def load_frame(spec, width=960):
+    """Read one frame of a video or image as float RGB, 0-1, at 16 bits, turned upright."""
     path, _, at = str(spec).rpartition("@")
     try:
         at = float(at)
     except ValueError:
         path, at = str(spec), None
-    if not Path(path).is_file():
-        raise SystemExit(f"no such file: {path}")
-
-    probe = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-of", "json", "-show_entries",
-         "stream=width,height,color_space,codec_name,pix_fmt:format=duration", path],
-        capture_output=True, text=True)
-    info = json.loads(probe.stdout or "{}")
-    if not info.get("streams"):
-        raise SystemExit(f"cannot read a picture from {path}\n{probe.stderr.strip()}")
-    stream = info["streams"][0]
-    duration = float(info.get("format", {}).get("duration") or 0)
+    info = probe(path)
+    duration = info["duration"]
     if at is None:
         at = duration / 2 if duration > 0.5 else 0
     elif duration and at >= duration:
         raise SystemExit(f"{path} is {duration:.2f}s long, so there is no frame at {at}s")
-
-    w = min(width, stream["width"])
-    h = round(stream["height"] * w / stream["width"])
-    scale = f"scale={w}:{h}:flags=area"
-    # FFmpeg assumes Rec.601 for untagged video, which shifts the hue of HD footage
-    if stream["pix_fmt"].startswith("yuv") and stream["codec_name"] != "mjpeg" \
-            and stream.get("color_space", "unknown") == "unknown":
-        scale += ":in_color_matrix=bt709"
     seek = ["-ss", str(at)] if at else []
-    run = subprocess.run(["ffmpeg", "-v", "error", *seek, "-i", path, "-frames:v", "1", "-vf", scale,
-                          "-f", "rawvideo", "-pix_fmt", "rgb48le", "-"], capture_output=True)
-    if len(run.stdout) != w * h * 6:
+    run = subprocess.run(["ffmpeg", "-v", "error", *seek, "-i", path, "-frames:v", "1", "-vf",
+                          f"scale='min({width},iw)':-1:flags=area{to_rgb(info)}", "-f", "image2pipe", "-c:v", "ppm",
+                          "-pix_fmt", "rgb48be", "-"], capture_output=True)
+    header = run.stdout.split(b"\n", 3)  # P6, "width height", 65535, pixels
+    if len(header) != 4:
         raise SystemExit(f"could not decode {path}\n{run.stderr.decode(errors='replace').strip()}")
-    return np.frombuffer(run.stdout, "<u2").reshape(h, w, 3) / 65535
+    w, h = map(int, header[1].split())
+    return np.frombuffer(header[3], ">u2").reshape(h, w, 3) / 65535
 
 
 def save_image(rgb, path):
