@@ -1,8 +1,8 @@
 {
-  "name": "davinci-colorist",
+  "name": "film-colorist",
   "owner": { "name": "Dszae" },
   "description": "Professional colour grading inside Claude",
   "plugins": [
-    { "name": "davinci-colorist", "source": "./", "description": "Grades your video inside Claude, shot by shot, and exports the finished file. No DaVinci Resolve needed." }
+    { "name": "film-colorist", "source": "./", "description": "Grades your video inside Claude, shot by shot, and exports the finished file. No DaVinci Resolve needed." }
   ]
 }

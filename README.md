@@ -1,4 +1,4 @@
-# davinci-colorist
+# Film Colorist
 
 Give Claude a video. Get it back colour graded, shot by shot, with the sound intact. You don't need DaVinci Resolve or any other editor.
 
@@ -11,13 +11,13 @@ Claude finds every cut, fixes exposure and colour in each shot, matches shots th
 Claude Code:
 
 ```
-/plugin marketplace add Dszae/davinci-colorist
-/plugin install davinci-colorist@davinci-colorist
+/plugin marketplace add Dszae/film-colorist
+/plugin install film-colorist@film-colorist
 ```
 
-Or copy `skills/davinci-colorist` into `~/.claude/skills/`.
+Or copy `skills/film-colorist` into `~/.claude/skills/`.
 
-Claude app: zip the `skills/davinci-colorist` folder and upload it where you manage your skills.
+Claude app: zip the `skills/film-colorist` folder and upload it where you manage your skills.
 
 The scripts need Python 3, [FFmpeg](https://ffmpeg.org/download.html) on your PATH, and:
 
@@ -69,7 +69,7 @@ The camera log curves and gamuts were checked against the [colour-science](https
 ## Use the scripts on their own
 
 ```
-cd skills/davinci-colorist/scripts
+cd skills/film-colorist/scripts
 python render.py plan video.mp4 --look film-print --out grade.json
 python render.py sheet grade.json --out sheet.png
 python render.py export grade.json --out graded.mp4 --size 1080

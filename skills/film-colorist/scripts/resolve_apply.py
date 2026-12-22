@@ -67,7 +67,7 @@ def apply(project, clip, node, lut=None, cdl=None, force=False, lut_root=None):
 
     lut_name = None
     if lut:
-        folder = Path(lut_root or os.path.expandvars(PATHS[sys.platform][1])) / "davinci-colorist"
+        folder = Path(lut_root or os.path.expandvars(PATHS[sys.platform][1])) / "film-colorist"
         folder.mkdir(exist_ok=True)
         # A fresh name each time: other clips may still use the last LUT saved under this one
         lut_name = f"{Path(lut).stem}_{time.strftime('%Y%m%d_%H%M%S')}.cube"
@@ -80,8 +80,8 @@ def apply(project, clip, node, lut=None, cdl=None, force=False, lut_root=None):
     graph = clip.GetNodeGraph()
     if graph.GetNumNodes() < node:
         raise SystemExit(f"The new version '{version}' has fewer nodes than expected. Nothing was applied; the old version is intact.")
-    if lut_name and not graph.SetLUT(node, f"davinci-colorist/{lut_name}"):
-        raise SystemExit(f"Resolve refused the LUT. It is saved in the LUT folder as davinci-colorist/{lut_name}; apply it by hand.")
+    if lut_name and not graph.SetLUT(node, f"film-colorist/{lut_name}"):
+        raise SystemExit(f"Resolve refused the LUT. It is saved in the LUT folder as film-colorist/{lut_name}; apply it by hand.")
     if cdl:
         def text(key, default):
             return " ".join(str(v) for v in cdl.get(key, [default] * 3))

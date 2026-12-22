@@ -9,7 +9,7 @@ from unittest import mock
 
 import numpy as np
 
-SCRIPTS = Path(__file__).parent.parent / "skills" / "davinci-colorist" / "scripts"
+SCRIPTS = Path(__file__).parent.parent / "skills" / "film-colorist" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import color, lut, match, render, resolve_apply, scopes  # noqa: E402
 
@@ -222,7 +222,7 @@ class Resolve(unittest.TestCase):
             cube = Path(d) / "x.cube"
             cube.write_text("lut")
             resolve_apply.apply(mock.Mock(), self.clip, 2, cube, {"slope": [1.1, 1, 1]}, lut_root=d)
-            self.assertEqual(len(list((Path(d) / "davinci-colorist").glob("x_*.cube"))), 1)
+            self.assertEqual(len(list((Path(d) / "film-colorist").glob("x_*.cube"))), 1)
         names = [c[0] for c in self.clip.mock_calls]
         self.assertLess(names.index("LoadVersionByName"), names.index("GetNodeGraph().SetLUT"))
         self.assertLess(names.index("LoadVersionByName"), names.index("SetCDL"))
