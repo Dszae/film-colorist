@@ -210,7 +210,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     picture = load_frame(a.frame)
     if a.input != "rec709":
-        picture = color.di_to_display(color.to_di(picture, a.input))
+        picture = color.di_to_display(color.to_di(picture, a.input), a.input)
     if a.png:
         draw(picture, a.png, a.box)
     print(json.dumps(measure(picture, a.box), indent=2))

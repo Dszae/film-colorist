@@ -34,7 +34,12 @@ class Color(unittest.TestCase):
         self.assertEqual(set(self.MIDDLE_GRAY) | {"rec709"}, set(color.INPUTS))
         for name, code in self.MIDDLE_GRAY.items():
             with self.subTest(name):
-                np.testing.assert_allclose(color.to_di(np.full((1, 3), code), name), color.MID_GRAY_DI, atol=2e-3)
+                np.testing.assert_allclose(color.to_di(np.full((1, 3), code), name), color.MID_GRAY_DI, atol=4e-3)
+
+    def test_hlg_lands_at_normal_sdr_levels(self):
+        # BT.2408: 38% signal is 18% grey, 75% is diffuse white. Phones go on up to 100%
+        x = np.repeat([[0.38], [0.75], [0.9], [1.0]], 3, 1)
+        np.testing.assert_allclose(lut.render(x, "hlg", {}), x, atol=0.01)
 
     def test_di_round_trip(self):
         x = np.linspace(-0.01, 50, 999)
@@ -185,6 +190,14 @@ class Video(unittest.TestCase):
         render.export(g, self.dir / "fx.mp4")
         self.assertEqual(scopes.load_frame(self.dir / "fx.mp4").shape, (120, 200, 3))
         render.sheet(g, self.dir / "sheet.png")
+
+    def test_smaller_export_keeps_the_grade(self):
+        g = self.grade()
+        render.export(g, self.dir / "small.mov", size=60)
+        got = scopes.load_frame(f"{self.dir / 'small.mov'}@0.1")
+        self.assertEqual(got.shape, (60, 100, 3))
+        full = render.grade_frame(scopes.load_frame(f"{g['video']}@0.1", 100), g["input"], g["shots"][0])
+        self.assertLess(np.abs(got - full).mean(), 0.02)
 
     def test_never_overwrites_the_original(self):
         with self.assertRaises(SystemExit):

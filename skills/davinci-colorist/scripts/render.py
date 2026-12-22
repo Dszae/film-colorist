@@ -227,7 +227,7 @@ def filter_graph(g, info, folder, width, height):
     return ";\n".join(chains), images, f"v{count}"
 
 
-def export(g, out, frames=None):
+def export(g, out, frames=None, size=None):
     video, out = g["video"], Path(out).resolve()
     if out == Path(video).resolve():
         raise SystemExit("the output would overwrite the original video; choose another name")
@@ -235,7 +235,8 @@ def export(g, out, frames=None):
         raise SystemExit("--out must end in .mp4 (H.264, for sharing) or .mov (ProRes master)")
     info = probe(video)
     height, width = load_frame(video, 100000).shape[:2]
-    width, height = width // 2 * 2, height // 2 * 2  # encoders need even sizes
+    shrink = min(1, size / min(width, height)) if size else 1
+    width, height = (round(v * shrink) // 2 * 2 for v in (width, height))  # encoders need even sizes
     if out.suffix.lower() == ".mov":
         codec, fmt = ["-c:v", "prores_ks", "-profile:v", "3", "-vendor", "apl0", "-c:a", "pcm_s24le"], "yuv422p10le"
     else:
@@ -244,7 +245,10 @@ def export(g, out, frames=None):
     with tempfile.TemporaryDirectory() as d:
         folder = Path(d)
         graph, images, last = filter_graph(g, info, folder, width, height)
-        graph = graph.replace("format=gbrp16le", f"crop={width}:{height}:0:0,format=gbrp16le", 1)
+        fit = f"scale={width}:{height}:flags=lanczos" if shrink < 1 else f"crop={width}:{height}:0:0"
+        graph = graph.replace("[0:v:0]", "[0:v:0]" + (fit + to_rgb(info) + "," if shrink < 1 else ""), 1)
+        if shrink == 1:
+            graph = graph.replace("format=gbrp16le", fit + ",format=gbrp16le", 1)
         graph += (f";\n[{last}]scale=iw:ih:flags=accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,"
                   f"format={fmt},setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[out]")
         (folder / "graph.txt").write_text(graph, encoding="utf-8")
@@ -254,7 +258,7 @@ def export(g, out, frames=None):
         done = folder / f"out{out.suffix.lower()}"
         run = subprocess.run(
             ["ffmpeg", "-v", "error", "-y", "-i", video, *inputs, "-/filter_complex", "graph.txt", "-map", "[out]",
-             "-map", "0:a?", "-map_metadata", "0", "-fps_mode", "passthrough", *(["-frames:v", str(frames)] if frames else []), *codec,
+             "-map", "0:a?", "-map_metadata", "0", "-fps_mode", "passthrough", *(["-frames:v", str(frames), "-shortest"] if frames else []), *codec,
              "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", str(done)],
             cwd=folder, capture_output=True, text=True)
         if run.returncode or not done.is_file():
@@ -278,6 +282,7 @@ if __name__ == "__main__":
     p.add_argument("grade")
     p.add_argument("--out", required=True)
     p.add_argument("--frames", type=int, help="only the first N frames, for a quick check")
+    p.add_argument("--size", type=int, help="shorter side in pixels, such as 1080; never enlarges")
     p.add_argument("--force", action="store_true", help="replace an existing output file")
     a = ap.parse_args()
     if a.cmd != "sheet" and Path(a.out).exists() and not getattr(a, "force", False):
@@ -290,5 +295,5 @@ if __name__ == "__main__":
         sheet(load(a.grade), a.out, {int(n) for n in a.shots.split(",")} if a.shots else None)
         print("wrote", a.out)
     else:
-        export(load(a.grade), a.out, a.frames)
+        export(load(a.grade), a.out, a.frames, a.size)
         print("wrote", a.out)

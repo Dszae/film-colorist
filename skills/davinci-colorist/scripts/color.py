@@ -92,12 +92,6 @@ def _dlog(x):
     return np.where(x <= 0.14, (x - 0.0929) / 6.025, (10 ** (3.89616 * x - 2.27752) - 0.0108) / 0.9892)
 
 
-def _hlg(x):
-    """Phone HDR. Scaled so BT.2408's grey (38% signal) and white (75%) land at 0.18 and about 1.0."""
-    scene = np.where(x <= 0.5, x * x / 3, (np.exp((x - 0.55991073) / 0.17883277) + 0.28466892) / 12)
-    return scene * 0.18 / (0.38**2 / 3)
-
-
 def _bmdfilm5(x):
     return np.where(x < 8.283605932402494 * 0.005 + 0.09246575342465753,
                     (x - 0.09246575342465753) / 8.283605932402494,
@@ -134,8 +128,8 @@ def _compress_gamut(rgb, start, limit=1.3):
 
 
 def di_to_display(di, source=None):
-    """DWG/DI to Rec.709 gamma 2.4. Rec.709 sources already fit, so only their overshoots are eased."""
-    start = 0.98 if source == "rec709" else 0.75
+    """DWG/DI to Rec.709 gamma 2.4. Rec.709 and HLG sources already fit, so only overshoots are eased."""
+    start = 0.98 if source in ("rec709", "hlg") else 0.75
     lin = np.maximum(_compress_gamut(convert_gamut(di_decode(di), "dwg", "rec709"), start), 0)
     return np.clip(_M * (lin / (lin + _S)) ** _P, 0, 1) ** (1 / 2.4)
 
@@ -144,6 +138,13 @@ def display_to_linear(v):
     """Undo the display curve so Rec.709 footage can be graded in the same working space."""
     r = (np.clip(v, 0, 1) ** 2.4 / _M) ** (1 / _P)
     return _S * r / (1 - r)
+
+
+def _hlg(x):
+    """Phone HDR. HLG was designed so its signal also reads as a normal SDR picture on a Rec.2020 screen.
+    Using that keeps the bright walls and skies that phones record far above the 75% reference white."""
+    light = convert_gamut(np.clip(x, 0, 1) ** 2.4, "rec2020", "rec709")
+    return display_to_linear(np.maximum(_compress_gamut(light, 0.75), 0) ** (1 / 2.4))
 
 
 # name: (gamut, decode, what the camera menu calls it)
@@ -159,7 +160,7 @@ INPUTS = {
     "log3g10": ("rwg", _log3g10, "RED Log3G10 / REDWideGamutRGB"),
     "bmdfilm5": ("bmdwg", _bmdfilm5, "Blackmagic Film Gen 5 / Wide Gamut"),
     "applelog": ("rec2020", _applelog, "Apple Log / Rec.2020"),
-    "hlg": ("rec2020", _hlg, "HLG HDR / Rec.2020 (iPhone and other phone HDR video)"),
+    "hlg": ("rec709", _hlg, "HLG HDR / Rec.2020 (iPhone and other phone HDR video)"),
     "nlog": ("rec2020", _nlog, "Nikon N-Log / Rec.2020"),
     "flog2": ("rec2020", _arri_style(0.000889, 5.555556, 0.064829, 0.245281, 0.384316, 8.799461, 0.092864),
               "Fujifilm F-Log2 / F-Gamut"),

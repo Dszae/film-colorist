@@ -72,7 +72,7 @@ The camera log curves and gamuts were checked against the [colour-science](https
 cd skills/davinci-colorist/scripts
 python render.py plan video.mp4 --look film-print --out grade.json
 python render.py sheet grade.json --out sheet.png
-python render.py export grade.json --out graded.mp4
+python render.py export grade.json --out graded.mp4 --size 1080
 ```
 
 `grade.json` holds one entry per shot, and you can edit it by hand. `python lut.py --list` shows every look, camera input and setting. `scopes.py`, `match.py` and `lut.py` also work alone.

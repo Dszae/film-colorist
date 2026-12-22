@@ -60,7 +60,11 @@ python scripts/match.py video.mp4@31 video.mp4@12.5 --input slog3 --out match.js
 python scripts/render.py export grade.json --out video_graded.mp4
 ```
 
-Use `.mov` for a ProRes master if they'll keep editing. Long or 4K videos take a while: test with `--frames 100` first, tell the person roughly how long the rest will take based on that, and run the full export in the background. Then pull two or three frames from the finished file with `scopes.py` and look at them before saying it's done.
+Phones shoot 4K; add `--size 1080` for social media, which exports much faster. Use `.mov` for a ProRes master if they'll keep editing. Long or 4K videos take a while: test with `--frames 100` first, tell the person roughly how long the rest will take based on that, and run the full export in the background. Then pull two or three frames from the finished file with `scopes.py` and look at them before saying it's done.
+
+### Phone video
+
+Most phone clips are bright and low in contrast rather than dark. Expect to bring exposure **down** (often 0.8-1.2 stops), add contrast, and cool a yellow room by 0.2-0.4 `temp`. If a white wall stays yellow after that, a very small blue `highlight_tint` clears it. Stop before skin goes pink: check it on two moments of the clip. Leave the hue of logos and brand colours alone; lower their saturation if they shout.
 
 ### A shot entry
 
