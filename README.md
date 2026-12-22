@@ -1,21 +1,38 @@
 # Film Colorist
 
-Give Claude a video. Get it back colour graded, shot by shot, with the sound intact. You don't need DaVinci Resolve or any other editor.
+Give your AI agent a video. Get it back colour graded, shot by shot, with the sound intact. You don't need DaVinci Resolve or any other editor.
+
+Made for Claude, Codex, Antigravity, Cursor, Gemini CLI, GitHub Copilot and other tools that read [Agent Skills](https://agentskills.io).
 
 ![Three shots from one video, ungraded on the left and graded on the right](docs/video.jpg)
 
-Claude finds every cut, fixes exposure and colour in each shot, matches shots that belong together, adds a look, checks its own work, and exports a finished `.mp4` or a ProRes `.mov`.
+It finds every cut, fixes exposure and colour in each shot, matches shots that belong together, adds a look, checks its own work, and exports a finished `.mp4` or a ProRes `.mov`.
 
 ## Install
 
-Claude Code:
+Copy the `skills/film-colorist` folder to the right place:
+
+| Tool | For all projects | For one project |
+|---|---|---|
+| Codex | `~/.agents/skills/` | `.agents/skills/` |
+| Antigravity | `~/.gemini/config/skills/` | `.agents/skills/` |
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Cursor, Gemini CLI, GitHub Copilot | see the tool's own docs | `.agents/skills/` |
+
+Or, with Node.js, let the [skills installer](https://github.com/vercel-labs/skills) do it. It asks which tools you use:
+
+```
+npx skills add Dszae/film-colorist
+```
+
+Restart the tool afterwards. Then ask for a grade, or name the skill: `$film-colorist` in Codex, `/film-colorist` in Claude Code.
+
+Claude Code can also install it as a plugin:
 
 ```
 /plugin marketplace add Dszae/film-colorist
 /plugin install film-colorist@film-colorist
 ```
-
-Or copy `skills/film-colorist` into `~/.claude/skills/`.
 
 Claude app: zip the `skills/film-colorist` folder and upload it where you manage your skills.
 
@@ -25,7 +42,7 @@ The scripts need Python 3, [FFmpeg](https://ffmpeg.org/download.html) on your PA
 pip install numpy pillow
 ```
 
-Without them you get grading advice only, no finished video.
+Without them you get grading advice only, no finished video. Your agent also needs permission to run commands, and works best with a model that can see images, because it checks its own grade by eye.
 
 ## Ask it things like
 
@@ -56,13 +73,13 @@ Then talk to it like a colorist: "warmer", "less contrast", "the third shot is t
 
 **Makes LUTs** with a preview, for Premiere, Final Cut, CapCut, Resolve or a monitor.
 
-**Knows the craft.** Seven guides cover colour management, correction, light, looks, matching, nodes and tools, and delivery. Claude opens only the one it needs.
+**Knows the craft.** Seven guides cover colour management, correction, light, looks, matching, nodes and tools, and delivery. The agent opens only the one it needs.
 
 **Helps in DaVinci Resolve too, if you use it.** Ask for a node tree, or let it place a LUT or CDL in Resolve Studio on a new grade version.
 
 ## Cameras
 
-Sony S-Log3 (S-Gamut3.Cine and S-Gamut3), ARRI LogC3 and LogC4, Panasonic V-Log, Canon Log 2 and 3, RED Log3G10, Blackmagic Film Gen 5, Apple Log, Nikon N-Log, Fujifilm F-Log2, DJI D-Log, DaVinci Intermediate, HLG phone HDR, and normal Rec.709 video. HLG is recognised by itself. For log, tell Claude which camera you used.
+Sony S-Log3 (S-Gamut3.Cine and S-Gamut3), ARRI LogC3 and LogC4, Panasonic V-Log, Canon Log 2 and 3, RED Log3G10, Blackmagic Film Gen 5, Apple Log, Nikon N-Log, Fujifilm F-Log2, DJI D-Log, DaVinci Intermediate, HLG phone HDR, and normal Rec.709 video. HLG is recognised by itself. For log, say which camera you used.
 
 The camera log curves and gamuts were checked against the [colour-science](https://www.colour-science.org/) library.
 
@@ -99,4 +116,4 @@ python -m unittest discover tests
 
 ## Credits
 
-MIT licence. The pictures and demo video are made from public-domain or CC0 test images from scikit-image (Chelsea the cat, a coffee cup, a SpaceX rocket), encoded to S-Log3 for the demo. DaVinci Resolve is a trademark of Blackmagic Design. This project isn't affiliated with Blackmagic Design or Anthropic.
+MIT licence. The pictures and demo video are made from public-domain or CC0 test images from scikit-image (Chelsea the cat, a coffee cup, a SpaceX rocket), encoded to S-Log3 for the demo. DaVinci Resolve is a trademark of Blackmagic Design. This project isn't affiliated with Blackmagic Design or the makers of any AI tool named here.

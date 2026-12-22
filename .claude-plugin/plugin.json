@@ -1,7 +1,7 @@
 {
   "name": "film-colorist",
-  "version": "1.2.0",
-  "description": "Grades your video inside Claude, shot by shot, and exports the finished file. No DaVinci Resolve needed.",
+  "version": "1.3.0",
+  "description": "Grades your video shot by shot, and exports the finished file. No DaVinci Resolve needed.",
   "author": { "name": "Dszae" },
   "license": "MIT",
   "repository": "https://github.com/Dszae/film-colorist",

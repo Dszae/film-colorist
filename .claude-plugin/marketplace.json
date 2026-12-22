@@ -1,8 +1,8 @@
 {
   "name": "film-colorist",
   "owner": { "name": "Dszae" },
-  "description": "Professional colour grading inside Claude",
+  "description": "Professional colour grading by your AI agent",
   "plugins": [
-    { "name": "film-colorist", "source": "./", "description": "Grades your video inside Claude, shot by shot, and exports the finished file. No DaVinci Resolve needed." }
+    { "name": "film-colorist", "source": "./", "description": "Grades your video shot by shot, and exports the finished file. No DaVinci Resolve needed." }
   ]
 }

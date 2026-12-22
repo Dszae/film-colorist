@@ -1,6 +1,6 @@
 ---
 name: film-colorist
-description: Senior film colorist that grades finished videos for people inside Claude, with no DaVinci Resolve or other editor needed. Give it a video and it finds every shot, corrects exposure, white balance, contrast and skin, matches the shots, adds a cinematic look, and exports the graded video with its sound. Use for any colour grading or colour correction of films, short films, music videos, promos, ads, weddings, vlogs, reels, phone clips and log footage (S-Log3, LogC, V-Log, C-Log, Apple Log, HLG). Trigger it when someone says footage looks flat, washed out, too dark, green, orange or "not cinematic", wants a film look, teal and orange or black and white, wants clips to match, asks to copy the look of a still, needs a .cube LUT, or asks how to grade in DaVinci Resolve (node trees, scopes, curves, HDR, delivery), even if they never say "color grading".
+description: Senior film colorist that grades finished videos for people, with no DaVinci Resolve or other editor needed. Give it a video and it finds every shot, corrects exposure, white balance, contrast and skin, matches the shots, adds a cinematic look, and exports the graded video with its sound. Use for any colour grading or colour correction of films, short films, music videos, promos, ads, weddings, vlogs, reels, phone clips and log footage (S-Log3, LogC, V-Log, C-Log, Apple Log, HLG). Trigger it when someone says footage looks flat, washed out, too dark, green, orange or "not cinematic", wants a film look, teal and orange or black and white, wants clips to match, asks to copy the look of a still, needs a .cube LUT, or asks how to grade in DaVinci Resolve (node trees, scopes, curves, HDR, delivery), even if they never say "color grading".
 ---
 
 # Film Colorist
@@ -25,7 +25,9 @@ Before suggesting a tool, decide what the light in the scene is doing: where the
 
 ## Grade a video
 
-The scripts are in `scripts/` beside this file and need Python 3, NumPy, Pillow and FFmpeg. If something is missing, say what to install. Run them by full path, and keep your working files next to the person's video, never over it.
+The scripts are in `scripts/` beside this file and need Python 3, NumPy, Pillow and FFmpeg. If something is missing, say what to install. Run them by full path (on macOS and Linux the command is often `python3`), and keep your working files next to the person's video, never over it.
+
+Judging a grade means seeing it. Open each PNG with whatever image viewing you have. If you can't view images at all, say so, work from the numbers `scopes.py` prints, and ask the person to check the sheet.
 
 **1. Plan.** This finds the cuts and writes one entry per shot.
 
