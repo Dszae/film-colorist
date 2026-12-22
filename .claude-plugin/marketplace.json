@@ -1,0 +1,8 @@
+{
+  "name": "davinci-colorist",
+  "owner": { "name": "Dszae" },
+  "description": "Colour grading skill for DaVinci Resolve",
+  "plugins": [
+    { "name": "davinci-colorist", "source": "./", "description": "Colour grading for DaVinci Resolve: diagnosis, node trees, shot matching and LUTs measured from your own footage." }
+  ]
+}

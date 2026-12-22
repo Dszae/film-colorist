@@ -1,0 +1,9 @@
+{
+  "name": "davinci-colorist",
+  "version": "1.0.0",
+  "description": "A senior colorist for DaVinci Resolve: reads real frames, builds node-by-node grades, matches shots and makes .cube LUTs.",
+  "author": { "name": "Dszae" },
+  "license": "MIT",
+  "repository": "https://github.com/Dszae/davinci-colorist",
+  "keywords": ["davinci-resolve", "color-grading", "color-correction", "lut", "filmmaking", "video-editing"]
+}
